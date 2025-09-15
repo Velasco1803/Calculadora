@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Calculadora Básica</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+        
+        .calculadora {
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            padding: 30px;
+            max-width: 400px;
+            width: 100%;
+        }
+        
+        h1 {
+            text-align: center;
+            color: #333;
+            margin-bottom: 30px;
+        }
+        
+        .pantalla {
+            background: #f8f9fa;
+            border: 2px solid #e9ecef;
+            border-radius: 10px;
+            padding: 20px;
+            font-size: 24px;
+            text-align: right;
+            margin-bottom: 20px;
+            min-height: 40px;
+            color: #333;
+        }
+        
+        .controles {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+        
+        button {
+            padding: 15px;
+            font-size: 18px;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        
+        .numero, .punto {
+            background: #e9ecef;
+            color: #333;
+        }
+        
+        .numero:hover, .punto:hover {
+            background: #dee2e6;
+            transform: translateY(-2px);
+        }
+        
+        .operador {
+            background: #007bff;
+            color: white;
+        }
+        
+        .operador:hover {
+            background: #0056b3;
+            transform: translateY(-2px);
+        }
+        
+        .igual {
+            background: #28a745;
+            color: white;
+        }
+        
+        .igual:hover {
+            background: #218838;
+            transform: translateY(-2px);
+        }
+        
+        .limpiar {
+            background: #dc3545;
+            color: white;
+        }
+        
+        .limpiar:hover {
+            background: #c82333;
+            transform: translateY(-2px);
+        }
+        
+        .manual {
+            margin-top: 20px;
+            padding-top: 20px;
+            border-top: 1px solid #e9ecef;
+        }
+        
+        .manual h3 {
+            color: #333;
+            margin-bottom: 10px;
+        }
+        
+        .manual input {
+            width: 60px;
+            padding: 8px;
+            margin: 0 5px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            text-align: center;
+        }
+        
+        .manual select {
+            padding: 8px;
+            margin: 0 5px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+        }
+        
+        .manual button {
+            padding: 8px 15px;
+            margin-left: 10px;
+        }
+    </style>
+</head>
+<body>
+    <div class="calculadora">
+        <h1>🔢 Calculadora Básica</h1>
+        
+        <!-- Pantalla principal -->
+        <div class="pantalla" id="pantalla">0</div>
+        
+        <!-- Botones de la calculadora -->
+        <div class="controles">
+            <button class="limpiar" onclick="limpiar()">C</button>
+            <button class="limpiar" onclick="borrarUltimo()">←</button>
+            <button class="operador" onclick="agregarOperador('/')">/</button>
+            <button class="operador" onclick="agregarOperador('*')">×</button>
+            
+            <button class="numero" onclick="agregarNumero('7')">7</button>
+            <button class="numero" onclick="agregarNumero('8')">8</button>
+            <button class="numero" onclick="agregarNumero('9')">9</button>
+            <button class="operador" onclick="agregarOperador('-')">-</button>
+            
+            <button class="numero" onclick="agregarNumero('4')">4</button>
+            <button class="numero" onclick="agregarNumero('5')">5</button>
+            <button class="numero" onclick="agregarNumero('6')">6</button>
+            <button class="operador" onclick="agregarOperador('+')">+</button>
+            
+            <button class="numero" onclick="agregarNumero('1')">1</button>
+            <button class="numero" onclick="agregarNumero('2')">2</button>
+            <button class="numero" onclick="agregarNumero('3')">3</button>
+            <button class="igual" onclick="calcular()" rowspan="2">=</button>
+            
+            <button class="numero" onclick="agregarNumero('0')" colspan="2">0</button>
+            <button class="punto" onclick="agregarPunto()">.</button>
+        </div>
+        
+        <!-- Sección manual -->
+        <div class="manual">
+            <h3>Calculadora Manual</h3>
+            <input type="number" id="num1" placeholder="Número 1" step="any">
+            <select id="operacion">
+                <option value="+">+</option>
+                <option value="-">-</option>
+                <option value="*">×</option>
+                <option value="/">/</option>
+            </select>
+            <input type="number" id="num2" placeholder="Número 2" step="any">
+            <button class="operador" onclick="calcularManual()">=</button>
+            <div id="resultadoManual" style="margin-top: 10px; font-weight: bold;"></div>
+        </div>
+    </div>
+
+    <script>
+        let pantalla = document.getElementById('pantalla');
+        let operacionActual = '';
+        let operadorActual = '';
+        let esperandoOperando = false;
+
+        // Funciones para la calculadora visual
+        function agregarNumero(numero) {
+            if (esperandoOperando) {
+                pantalla.textContent = numero;
+                esperandoOperando = false;
+            } else {
+                pantalla.textContent = pantalla.textContent === '0' ? numero : pantalla.textContent + numero;
+            }
+        }
+
+        function agregarOperador(operador) {
+            const valorActual = pantalla.textContent;
+            
+            if (operacionActual !== '') {
+                calcular();
+            }
+            
+            operacionActual = valorActual;
+            operadorActual = operador;
+            esperandoOperando = true;
+            
+            pantalla.textContent += ' ' + operador + ' ';
+        }
+
+        function agregarPunto() {
+            if (esperandoOperando) {
+                pantalla.textContent = '0.';
+                esperandoOperando = false;
+            } else if (pantalla.textContent.indexOf('.') === -1) {
+                pantalla.textContent += '.';
+            }
+        }
+
+        function limpiar() {
+            pantalla.textContent = '0';
+            operacionActual = '';
+            operadorActual = '';
+            esperandoOperando = false;
+        }
+
+        function borrarUltimo() {
+            if (pantalla.textContent.length > 1) {
+                pantalla.textContent = pantalla.textContent.slice(0, -1);
+            } else {
+                pantalla.textContent = '0';
+            }
+        }
+
+        function calcular() {
+            const expresion = pantalla.textContent;
+            const partes = expresion.split(' ');
+            
+            if (partes.length === 3) {
+                const num1 = parseFloat(partes[0]);
+                const operador = partes[1];
+                const num2 = parseFloat(partes[2]);
+                
+                let resultado = realizarOperacion(num1, num2, operador);
+                pantalla.textContent = resultado;
+                
+                operacionActual = '';
+                operadorActual = '';
+                esperandoOperando = true;
+            }
+        }
+
+        // Función principal que realiza las operaciones
+        function realizarOperacion(a, b, operador) {
+            switch(operador) {
+                case '+':
+                    return a + b;
+                case '-':
+                    return a - b;
+                case '*':
+                case '×':
+                    return a * b;
+                case '/':
+                    if (b === 0) {
+                        return 'Error: División por cero';
+                    }
+                    return a / b;
+                default:
+                    return 'Error: Operación no válida';
+            }
+        }
+
+        // Calculadora manual
+        function calcularManual() {
+            const num1 = parseFloat(document.getElementById('num1').value);
+            const num2 = parseFloat(document.getElementById('num2').value);
+            const operacion = document.getElementById('operacion').value;
+            const resultadoDiv = document.getElementById('resultadoManual');
+            
+            if (isNaN(num1) || isNaN(num2)) {
+                resultadoDiv.textContent = 'Por favor ingresa números válidos';
+                resultadoDiv.style.color = 'red';
+                return;
+            }
+            
+            const resultado = realizarOperacion(num1, num2, operacion);
+            const simboloOperacion = operacion === '*' ? '×' : operacion;
+            
+            resultadoDiv.textContent = `${num1} ${simboloOperacion} ${num2} = ${resultado}`;
+            resultadoDiv.style.color = '#28a745';
+        }
+
+        // Soporte para teclado
+        document.addEventListener('keydown', function(event) {
+            const key = event.key;
+            
+            if (key >= '0' && key <= '9') {
+                agregarNumero(key);
+            } else if (key === '+' || key === '-') {
+                agregarOperador(key);
+            } else if (key === '*') {
+                agregarOperador('*');
+            } else if (key === '/') {
+                event.preventDefault();
+                agregarOperador('/');
+            } else if (key === 'Enter' || key === '=') {
+                calcular();
+            } else if (key === 'Escape' || key === 'c' || key === 'C') {
+                limpiar();
+            } else if (key === 'Backspace') {
+                borrarUltimo();
+            } else if (key === '.') {
+                agregarPunto();
+            }
+        });
+
+        // Ejemplos automáticos al cargar la página
+        window.addEventListener('load', function() {
+            console.log('=== EJEMPLOS DE LAS 4 OPERACIONES BÁSICAS ===');
+            console.log('Suma: 15 + 25 =', realizarOperacion(15, 25, '+'));
+            console.log('Resta: 50 - 18 =', realizarOperacion(50, 18, '-'));
+            console.log('Multiplicación: 7 × 8 =', realizarOperacion(7, 8, '*'));
+            console.log('División: 100 ÷ 4 =', realizarOperacion(100, 4, '/'));
+            console.log('División por cero: 10 ÷ 0 =', realizarOperacion(10, 0, '/'));
+        });
+    </script>
+</body>
+</html>
